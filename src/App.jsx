@@ -4,6 +4,9 @@ import { randomScrambleForEvent } from "cubing/scramble";
 import "cubing/twisty";
 import { createPortal } from "react-dom";
 
+const rawData = localStorage.getItem('data');
+let times = rawData == null? {"333": []} : JSON.parse(rawData)
+
 let timer_held_down = false
 let time_on_timer = 0;
 let time_ms = 0
@@ -56,7 +59,9 @@ const EVENT_TO_PUZZLE = {
   "sq1": "square1",
   "clock": "clock",
 };
-let times = {"333": []} // Dict > Array > Dict
+
+
+const isTauri = "__TAURI_INTERNALS__" in window
 
 
 for (let cube = 0; cube < Object.keys(EVENT_TO_PUZZLE).length; cube++){
@@ -122,6 +127,7 @@ function App() {
 
   // To generate the time table
   function generateTable(){
+    localStorage.setItem("data", JSON.stringify(times))
     let rows = []
     rows.push(
       <tr scope="row" key="header" id="table-head">
