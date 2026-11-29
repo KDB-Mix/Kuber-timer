@@ -5,7 +5,8 @@ import "cubing/twisty";
 import { createPortal } from "react-dom";
 
 const rawData = localStorage.getItem('data');
-let times = rawData == null? {"333": []} : JSON.parse(rawData)
+let sessions = rawData == null? {"1": {"333": []}} : JSON.parse(rawData)
+if (!sessions) sessions = {"1": {"333": []}}
 
 let timer_held_down = false
 let time_on_timer = 0;
@@ -24,6 +25,7 @@ let was_timing = false
 let selected_cube = "333"
 let panel_diaplay = "block"
 let time_info = null
+let selected_session = Object.keys(sessions)[0]
 let scrambles = {
   "333": [],
   "333oh": [],
@@ -63,10 +65,11 @@ const EVENT_TO_PUZZLE = {
 
 const isTauri = "__TAURI_INTERNALS__" in window
 
-
-for (let cube = 0; cube < Object.keys(EVENT_TO_PUZZLE).length; cube++){
-    if(!times[Object.keys(EVENT_TO_PUZZLE)[cube]]){
-      times[Object.keys(EVENT_TO_PUZZLE)[cube]] = []
+for (let session = 0; session < Object.keys(sessions).length; session++){
+  for (let cube = 0; cube < Object.keys(EVENT_TO_PUZZLE).length; cube++){
+      if(!sessions[Object.keys(sessions)[session]][Object.keys(EVENT_TO_PUZZLE)[cube]]){
+        sessions[Object.keys(sessions)[session]][Object.keys(EVENT_TO_PUZZLE)[cube]] = []
+      }
     }
   }
 
@@ -81,6 +84,7 @@ function App() {
   const panelsDisplay = useRef(panel_diaplay)
   const playerRef = useRef(null)
   const [timeInfo, setTimeInfo] = useState(time_info)
+  const [selectedSession, setSelectedSession] = useState(selected_session)
 
 
   selectedCubeRef.current = selectedCube;
@@ -109,15 +113,15 @@ function App() {
   }, [selectedCube, scramblesArray])
 
   // For later to add agv calcs
-  function handleNewTimes(time, event){
-    if (!times[event]){
-      times[event] = [{
+  function handleNewTimes(time, event, session){
+    if (!sessions[event]){
+      sessions[session][event] = [{
         "time": time,
         "scramble": scrambles[selectedCubeRef.current][0],
         "penalty": "None"
       }]
     }else{
-      times[event].push({
+      sessions[session][event].push({
         "time": time,
         "scramble": scrambles[selectedCubeRef.current][0],
         "penalty": "None"
@@ -127,7 +131,7 @@ function App() {
 
   // To generate the time table
   function generateTable(){
-    localStorage.setItem("data", JSON.stringify(times))
+    localStorage.setItem("data", JSON.stringify(sessions))
     let rows = []
     rows.push(
       <tr scope="row" key="header" id="table-head">
@@ -135,8 +139,8 @@ function App() {
         <td>time</td>
       </tr>
     )
-    for (let index=0; index < times[selectedCubeRef.current].length; index++){
-      const time = times[selectedCubeRef.current][index].time
+    for (let index=0; index < sessions[selectedSession][selectedCubeRef.current].length; index++){
+      const time = sessions[selectedSession][selectedCubeRef.current][index].time
 
       const time_ms = Math.floor((time % 1000)/10)
       const time_secs = Math.floor((time/1000)%60)
@@ -144,7 +148,7 @@ function App() {
       const timer_text = (time_mins > 0? (time_mins + ":"): "")+ time_secs + "." + (time_ms < 10? ("0"+time_ms):time_ms)
       rows.push(
         <tr data-key={index} onClick={() => {
-          showTimeInfo(selectedCubeRef.current, index)
+          showTimeInfo(selectedCubeRef.current, index, selectedSession)
         }}>
           <td>{index+1}</td>
           <td>{timer_text}</td>
@@ -156,17 +160,17 @@ function App() {
   }
 
   // deleted time
-  function deleteTime(event, index){
+  function deleteTime(event, index, session){
     if (!confirm(`Remove time ${index+1} from ${event}?`)) return
-    times[event].splice(index, 1)
+    sessions[session][event].splice(index, 1)
 
     time_info = null
     setTimeInfo(null)
   }
 
   // Add dnf
-  function addDnf(event, index){
-    times[event][index].penalty = "DNF"
+  function addDnf(event, index, session){
+    sessions[session][event][index].penalty = "DNF"
     const timeRow = document.querySelector(`#times table tr[data-key="${index}"]`)
 
     timeRow.cells[1].textContent = "DNF"
@@ -176,11 +180,11 @@ function App() {
   }
 
   // Add dnf
-  function addPlus2(event, index){
-    times[event][index].penalty = "+2"
+  function addPlus2(event, index, session){
+    sessions[session][event][index].penalty = "+2"
     const timeRow = document.querySelector(`#times table tr[data-key="${index}"]`)
 
-    const time = times[event][index].time+2000
+    const time = sessions[session][event][index].time+2000
     const time_ms = Math.floor((time % 1000)/10)
     const time_secs = Math.floor((time/1000)%60)
     const time_mins = Math.floor(time/60000)
@@ -192,11 +196,11 @@ function App() {
   }
 
   //Removes penalty
-  function removePenalty(event, index){
-    times[event][index].penalty = "None"
+  function removePenalty(event, index, session){
+    sessions[session][event][index].penalty = "None"
     const timeRow = document.querySelector(`#times table tr[data-key="${index}"]`)
 
-    const time = times[event][index].time
+    const time = sessions[session][event][index].time
     const time_ms = Math.floor((time % 1000)/10)
     const time_secs = Math.floor((time/1000)%60)
     const time_mins = Math.floor(time/60000)
@@ -208,15 +212,15 @@ function App() {
   }
 
   // To show the time info with the option to delete
-  function showTimeInfo(event, index){
-    let time = times[event][index].time 
-    if (times[event][index].penalty == "+2") time += 2000
-    const scramble = times[event][index].scramble
+  function showTimeInfo(event, index, session){
+    let time = sessions[session][event][index].time 
+    if (sessions[session][event][index].penalty == "+2") time += 2000
+    const scramble = sessions[session][event][index].scramble
     const time_ms = Math.floor((time % 1000)/10)
     const time_secs = Math.floor((time/1000)%60)
     const time_mins = Math.floor(time/60000)
     let timer_text
-    switch (times[event][index].penalty){
+    switch (sessions[session][event][index].penalty){
       case "None":
         timer_text = (time_mins > 0? (time_mins + ":"): "")+ time_secs + "." + (time_ms < 10? ("0"+time_ms):time_ms)
         break
@@ -230,7 +234,7 @@ function App() {
         timer_text = (time_mins > 0? (time_mins + ":"): "")+ time_secs + "." + (time_ms < 10? ("0"+time_ms):time_ms)
     }
 
-    time_info = {"time": timer_text, "scramble": scramble, "index": index, "event": event, "penalty": times[event][index].penalty}
+    time_info = {"time": timer_text, "scramble": scramble, "index": index, "event": event, "penalty": sessions[session][event][index].penalty, "session": session}
     setTimeInfo(time_info)
   }
 
@@ -294,7 +298,7 @@ function App() {
           }
           else{
             if (was_timing){
-              handleNewTimes(time_on_timer, selectedCubeRef.current)
+              handleNewTimes(time_on_timer, selectedCubeRef.current, selectedSession)
               generateScramble(selectedCubeRef.current)
               scrambles[selectedCubeRef.current].shift()
               setScramblesArray(structuredClone(scrambles))
@@ -406,19 +410,19 @@ function App() {
             <div id="manage-time">
               <button className="time-manager" onClick={(e) => {
                 e.stopPropagation()
-                deleteTime(timeInfo.event, timeInfo.index)
+                deleteTime(timeInfo.event, timeInfo.index, timeInfo.session)
               }}>X</button>
               <button className="time-manager" onClick={(e) => {
                 e.stopPropagation()
-                removePenalty(timeInfo.event, timeInfo.index)
+                removePenalty(timeInfo.event, timeInfo.index, timeInfo.session)
               }}>Ok</button>
               <button className="time-manager" onClick={(e) => {
                 e.stopPropagation()
-                addPlus2(timeInfo.event, timeInfo.index)
+                addPlus2(timeInfo.event, timeInfo.index, timeInfo.session)
               }}>+2</button>
               <button className="time-manager" onClick={(e) => {
                 e.stopPropagation()
-                addDnf(timeInfo.event, timeInfo.index)
+                addDnf(timeInfo.event, timeInfo.index, timeInfo.session)
               }}>DNF</button>
             </div>
           </div>
