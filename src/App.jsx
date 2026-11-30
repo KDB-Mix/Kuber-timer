@@ -114,7 +114,7 @@ function App() {
 
   // For later to add agv calcs
   function handleNewTimes(time, event, session){
-    if (!sessions[event]){
+    if (!sessions[session][event]){
       sessions[session][event] = [{
         "time": time,
         "scramble": scrambles[selectedCubeRef.current][0],
@@ -139,8 +139,8 @@ function App() {
         <td>time</td>
       </tr>
     )
-    for (let index=0; index < sessions[selectedSession][selectedCubeRef.current].length; index++){
-      const time = sessions[selectedSession][selectedCubeRef.current][index].time
+    for (let index=0; index < sessions[selected_session][selectedCubeRef.current].length; index++){
+      const time = sessions[selected_session][selectedCubeRef.current][index].time
 
       const time_ms = Math.floor((time % 1000)/10)
       const time_secs = Math.floor((time/1000)%60)
@@ -157,6 +157,61 @@ function App() {
     }
 
     return rows
+  }
+
+  //generates the sessions options
+  function generateSessionsOption(){
+    let options = []
+    for (let index=0; index<Object.keys(sessions).length; index++){
+      const session_name = Object.keys(sessions)[index]
+      options.push(
+        <option value={session_name}>{session_name}</option>
+      )
+    }
+    options.push(
+      <option value="delete">Delete this session...</option>
+    )
+    options.push(
+      <option value="new">New session...</option>
+    )
+    return options
+  }
+
+  function changedSession(new_session){
+    let _local_new_session = ""
+    switch(new_session.target.value){
+      case "new":
+        const session_name = prompt("New session name")
+        if (!session_name) {
+          _local_new_session = selectedSession
+          break
+        }
+        if (session_name in sessions){
+          alert("Session already exists")
+          _local_new_session = session_name
+          break
+        }
+        sessions[session_name] =  {"333": []}
+        _local_new_session = session_name
+        break
+      case "delete":
+        if ((Object.keys(sessions)).length <= 1){
+          alert("Only this session exists")
+          _local_new_session = selectedSession
+          break
+        }
+        if(!confirm("Delete this session")){
+          _local_new_session = selectedSession
+          break
+        }
+        delete sessions[selectedSession]
+        _local_new_session = Object.keys(sessions)[0]
+        break
+      default:
+        _local_new_session = new_session.target.value
+    }
+    selected_session = _local_new_session
+    setSelectedSession(selected_session)
   }
 
   // deleted time
@@ -298,7 +353,7 @@ function App() {
           }
           else{
             if (was_timing){
-              handleNewTimes(time_on_timer, selectedCubeRef.current, selectedSession)
+              handleNewTimes(time_on_timer, selectedCubeRef.current, selected_session)
               generateScramble(selectedCubeRef.current)
               scrambles[selectedCubeRef.current].shift()
               setScramblesArray(structuredClone(scrambles))
@@ -380,6 +435,11 @@ function App() {
       <div id="times" style={{
         display: panelsDisplay.current
       }}>
+        <select tabIndex={-1} name="session" id="session-selsctor" value={selectedSession} onChange={(new_session) => {
+          changedSession(new_session)
+        }}>
+          {generateSessionsOption()}
+        </select>
         <table>
           {generateTable()}
         </table>
