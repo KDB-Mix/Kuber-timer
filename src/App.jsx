@@ -3,6 +3,39 @@ import "./App.css";
 import { randomScrambleForEvent } from "cubing/scramble";
 import "cubing/twisty";
 import { createPortal } from "react-dom";
+import { initializeApp } from "firebase/app";
+import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAYX9Go9AUwXBxC0KZEmRQ7fMqZc-v_rDg",
+  authDomain: "kuber-timer.firebaseapp.com",
+  projectId: "kuber-timer",
+  storageBucket: "kuber-timer.firebasestorage.app",
+  messagingSenderId: "466232504822",
+  appId: "1:466232504822:web:8f25b7402e388d0fb3d7d7",
+  measurementId: "G-NR975X955G"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const firebaseAuth = getAuth(firebaseApp)
+
+const authProvider = new GoogleAuthProvider()
+
+const signInWithGoogle = () => {
+  signInWithPopup(firebaseAuth, authProvider)
+  .then((result) => {
+    const cridentials = GoogleAuthProvider.credentialFromResult(result)
+    const token = cridentials.token
+
+    const user = result.user
+  })
+  .catch((error) => {
+    const errorCode = error.code
+    const errorMessage = error.message
+
+    console.error(errorMessage)
+  })
+}
 
 const rawData = localStorage.getItem('data');
 let sessions = rawData == null? {"1": {"333": []}} : JSON.parse(rawData)
