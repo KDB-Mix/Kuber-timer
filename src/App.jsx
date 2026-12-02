@@ -4,7 +4,7 @@ import { randomScrambleForEvent } from "cubing/scramble";
 import "cubing/twisty";
 import { createPortal } from "react-dom";
 import { initializeApp } from "firebase/app";
-import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAYX9Go9AUwXBxC0KZEmRQ7fMqZc-v_rDg",
@@ -95,6 +95,9 @@ const EVENT_TO_PUZZLE = {
   "clock": "clock",
 };
 
+/** @type {import('firebase/auth').User | null} */
+let logged_in_user = null
+
 
 const isTauri = "__TAURI_INTERNALS__" in window
 
@@ -118,6 +121,7 @@ function App() {
   const playerRef = useRef(null)
   const [timeInfo, setTimeInfo] = useState(time_info)
   const [selectedSession, setSelectedSession] = useState(selected_session)
+  const [loggedInUser, setLoggedInUser] = useState(logged_in_user)
 
 
   selectedCubeRef.current = selectedCube;
@@ -427,6 +431,12 @@ function App() {
       isKeyDown = false
       key_event = event
     })
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (user) =>{
+      logged_in_user = user
+      setLoggedInUser(logged_in_user)
+    })
+
+    return() => unsubscribe()
   }, [])
   setScramble
   return (
