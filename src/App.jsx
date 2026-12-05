@@ -231,15 +231,22 @@ function App() {
       sessions[session][event] = [{
         "time": time,
         "scramble": scrambles[selectedCubeRef.current][0],
-        "penalty": "None"
+        "penalty": "None",
+        "mo3": "_",
+        "avg5": "_",
+        "av12": "_"
       }]
     }else{
       sessions[session][event].push({
         "time": time,
         "scramble": scrambles[selectedCubeRef.current][0],
-        "penalty": "None"
+        "penalty": "None",
+        "mo3": "_",
+        "avg5": "_",
+        "av12": "_"
       })
     }
+    calculate_avgs(event, sessions[session][event].length-1, session)
   }
 
   // To generate the time table
@@ -250,6 +257,7 @@ function App() {
       <tr scope="row" key="header" id="table-head">
         <td>solve</td>
         <td>time</td>
+        <td>mo3</td>
       </tr>
     )
     for (let index=0; index < sessions[selected_session][selectedCubeRef.current].length; index++){
@@ -264,13 +272,36 @@ function App() {
         <tr data-key={timeIndex} onClick={() => {
           showTimeInfo(selectedCubeRef.current, timeIndex, selectedSession)
         }}>
-          <td>{timeIndex+1}</td>
+          <td class="row_header">{timeIndex+1}</td>
           <td>{timer_text}</td>
+          <td>{sessions[selected_session][selectedCubeRef.current][timeIndex].mo3}</td>
         </tr>
       )
     }
 
     return rows
+  }
+
+  function calculate_avgs(event, index, session){
+    const times = sessions[session][event]
+    if (times.length <= index) return console.error("Index is not in the array")
+
+    // mo3
+    if (index>=2){
+      if (times[index].penalty == "DNF" || times[index-1].penalty == "DNF" || times[index-2].penalty == "DNF") times[index]["mo3"] = "DNF"
+      else{
+        const times_array = []
+        for (let i=index; i>=index-2; i--) times_array.push(times[i].time)
+
+        const time = (times_array.reduce((a, b) => a+b, 0))/3
+        const time_ms = Math.floor((time % 1000)/10)
+        const time_secs = Math.floor((time/1000)%60)
+        const time_mins = Math.floor(time/60000)
+        times[index]["mo3"] = (time_mins > 0? (time_mins + ":"): "")+ time_secs + "." + (time_ms < 10? ("0"+time_ms):time_ms)
+      }
+    }else{
+      times[index]["mo3"] = "_"
+    }
   }
 
   //handles login click
@@ -550,6 +581,7 @@ function App() {
           if(!sessions[Object.keys(sessions)[session]][Object.keys(EVENT_TO_PUZZLE)[cube]]){
             sessions[Object.keys(sessions)[session]][Object.keys(EVENT_TO_PUZZLE)[cube]] = []
           }
+          for (let i=0; i<sessions[Object.keys(sessions)[session]][Object.keys(EVENT_TO_PUZZLE)[cube]].length; i++) calculate_avgs(Object.keys(EVENT_TO_PUZZLE)[cube], i, Object.keys(sessions)[session])
         }
       }
   }, [selectedSession])
