@@ -561,12 +561,12 @@ function App() {
             was_timing = true
             panel_diaplay = "none"
             panelsDisplay.current = panel_diaplay
-            scrambles[selectedCubeRef.current].shift()
-            setScramblesArray(structuredClone(scrambles))
           }
           else{
             if (was_timing){
               handleNewTimes(time_on_timer, selectedCubeRef.current, selected_session)
+              scrambles[selectedCubeRef.current].shift()
+              setScramblesArray(structuredClone(scrambles))
               generateScramble(selectedCubeRef.current)
               was_timing = false
             }
